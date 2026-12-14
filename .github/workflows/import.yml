@@ -1,0 +1,32 @@
+# Reads the recipe links shared in Emporia. Public so GitHub's runners are free; the code is the private
+# Tanuzza/emporia, checked out with a read-only key. Nothing read is printed: links, recipes and errors stay out of the log.
+name: import
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: import
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Tanuzza/emporia
+          token: ${{ secrets.EMPORIA_READ }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: install
+        run: npm ci --omit=dev > /dev/null 2>&1 && echo ok
+      - name: read
+        run: node scripts/import-links.mjs > /dev/null 2>&1 && echo ok || { echo "non riuscito"; exit 1; }
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
